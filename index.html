@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>스위치온 다이어트</title>
+  <style>
+    :root {
+      /* Week-adaptive colors — overridden by JS on render */
+      --wc:      #6366F1;
+      --wc-bg:   #EEF2FF;
+      --wc-text: #4338CA;
+      /* Neutrals */
+      --bg:      #F7F8FA;
+      --card:    #FFFFFF;
+      --border:  #E8ECF0;
+      --text:    #111827;
+      --text-2:  #4B5563;
+      --text-3:  #9CA3AF;
+      /* Semantic */
+      --green:      #16A34A;
+      --green-bg:   #F0FDF4;
+      --green-ring: #BBF7D0;
+      --amber:      #D97706;
+      --amber-bg:   #FFFBEB;
+      --amber-ring: #FDE68A;
+      /* Geometry */
+      --r:    14px;
+      --r-sm: 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 4rem;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Settings btn (shared) ───────────────────────── */
+    .settings-btn {
+      width: 30px; height: 30px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 50%; cursor: pointer; font-size: 0.85rem;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s; color: var(--text-2); flex-shrink: 0;
+    }
+    .settings-btn:hover { background: var(--border); }
+
+    /* ── Hero / Progress (합친 상단, sticky) ─────────── */
+    .hero {
+      background: white;
+      padding: 0.7rem 1.25rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      border-top: 3px solid var(--wc);
+      position: sticky; top: 0; z-index: 100;
+      transition: border-top-color 0.4s ease;
+    }
+    /* 1행: 앱 제목 + 주차 배지 + 설정 */
+    .hero-title-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 0.55rem;
+    }
+    .hero-app-title {
+      font-size: 0.82rem; font-weight: 800;
+      color: var(--wc); letter-spacing: -0.01em;
+      transition: color 0.4s ease;
+    }
+    .hero-title-right { display: flex; align-items: center; gap: 0.5rem; }
+    /* 2행: Day 숫자 + 진행바 */
+    .hero-top {
+      display: flex; align-items: center;
+      gap: 0.85rem; margin-bottom: 0.4rem;
+    }
+    .hero-day {
+      font-size: 1.75rem; font-weight: 800; color: var(--text);
+      line-height: 1; letter-spacing: -0.04em; flex-shrink: 0;
+    }
+    .hero-day-sub {
+      font-size: 0.8rem; font-weight: 400;
+      color: var(--text-3); margin-left: 0.15rem;
+    }
+    .week-badge {
+      background: var(--wc); color: white;
+      font-size: 0.7rem; font-weight: 700;
+      padding: 0.3rem 0.9rem; border-radius: 20px;
+      letter-spacing: 0.04em;
+      transition: background 0.4s ease;
+    }
+    .hero-bar-wrap { position: relative; }
+    .hero-bar-wrap { flex: 1; }
+    .hero-bar-bg {
+      width: 100%; height: 7px;
+      background: var(--wc-bg);
+      border-radius: 10px; overflow: hidden;
+      transition: background 0.4s ease;
+    }
+    .hero-bar-fill {
+      height: 100%; border-radius: 10px;
+      background: var(--wc);
+      transition: width 0.55s cubic-bezier(0.4, 0, 0.2, 1), background 0.4s ease;
+    }
+    .hero-meta {
+      display: flex; justify-content: space-between;
+      margin-top: 0.3rem;
+    }
+    .hero-meta span { font-size: 0.68rem; color: var(--text-3); }
+
+    /* ── Calendar ────────────────────────────────────── */
+    .cal-wrap {
+      background: white;
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .cal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.6rem 1.25rem;
+      cursor: pointer; user-select: none;
+    }
+    .cal-header:hover { background: #FAFBFC; }
+    .cal-header-left {
+      font-size: 0.68rem; font-weight: 700; color: var(--text-3);
+      text-transform: uppercase; letter-spacing: 0.06em;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .cal-dots-preview {
+      display: flex; gap: 3px; align-items: center;
+    }
+    .cal-preview-dot {
+      width: 6px; height: 6px; border-radius: 2px;
+    }
+    .cal-chevron {
+      font-size: 0.65rem; color: var(--text-3);
+      transition: transform 0.25s ease;
+    }
+    .cal-chevron.open { transform: rotate(180deg); }
+    .cal-body {
+      overflow: hidden;
+      max-height: 0;
+      transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .cal-body.open { max-height: 250px; }
+    .cal-rows { padding: 0.05rem 1.25rem 0.9rem; }
+    .cal-row {
+      display: flex; align-items: center; gap: 3px;
+      margin-bottom: 3px;
+    }
+    .cal-row:last-child { margin-bottom: 0; }
+    .cal-week-label {
+      font-size: 0.58rem; font-weight: 800;
+      width: 22px; flex-shrink: 0; text-align: right;
+      padding-right: 4px; letter-spacing: 0.02em;
+      transition: color 0.3s;
+    }
+    .cal-dot {
+      flex: 1; height: 24px; border-radius: 5px;
+      border: 1.5px solid #EEF0F3; background: white;
+      cursor: pointer; transition: transform 0.1s, box-shadow 0.1s;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.54rem; color: #C9D0DA; font-weight: 600;
+    }
+    .cal-dot:hover { transform: scale(1.12); }
+    .cal-dot.viewing  { box-shadow: 0 0 0 2px #1C1917; }
+    .cal-dot.today-hi { box-shadow: 0 0 0 2px var(--wc); }
+
+    /* ── Day Navigation ──────────────────────────────── */
+    .day-nav {
+      background: white; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; padding: 0.6rem 1.1rem; gap: 0.5rem;
+    }
+    .nav-btn {
+      width: 38px; height: 38px;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 50%; cursor: pointer;
+      font-size: 0.88rem; color: var(--text-2);
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s; flex-shrink: 0;
+    }
+    .nav-btn:hover:not(:disabled) {
+      background: var(--wc-bg); border-color: var(--wc); color: var(--wc-text);
+    }
+    .nav-btn:disabled { opacity: 0.22; cursor: default; }
+    .nav-center { flex: 1; text-align: center; }
+    .nav-date { font-size: 0.98rem; font-weight: 700; color: var(--text); }
+    .today-badge {
+      display: inline-block; background: var(--wc); color: white;
+      font-size: 0.57rem; font-weight: 700;
+      padding: 0.08rem 0.42rem; border-radius: 4px; margin-left: 0.3rem;
+      vertical-align: middle; transition: background 0.4s;
+    }
+    .nav-sub { font-size: 0.68rem; color: var(--text-3); margin-top: 2px; }
+    .today-jump {
+      display: block; font-size: 0.68rem; color: var(--wc);
+      cursor: pointer; text-decoration: underline; margin-top: 2px;
+      transition: color 0.3s;
+    }
+
+    /* ── Content ─────────────────────────────────────── */
+    .content { max-width: 600px; margin: 0 auto; padding: 1rem; }
+
+    /* ── Cards ───────────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border-radius: var(--r);
+      padding: 1.1rem 1.1rem;
+      margin-bottom: 0.85rem;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 3px 10px rgba(0,0,0,0.05);
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 0.85rem;
+    }
+    .card-title {
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em;
+      text-transform: uppercase; color: var(--text-2);
+    }
+    .card-count { font-size: 0.7rem; color: var(--text-3); }
+    .card-hint  { font-size: 0.67rem; color: var(--text-3); margin-top: -0.55rem; margin-bottom: 0.8rem; }
+
+    /* ── Meal rows (3 states) ────────────────────────── */
+    .meal-row {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.65rem 0.45rem 0.65rem 0.7rem;
+      border-radius: var(--r-sm);
+      cursor: pointer; user-select: none;
+      border-bottom: 1px solid #F3F4F6;
+      position: relative; transition: background 0.12s;
+    }
+    .meal-row:last-child { border-bottom: none; }
+    .meal-row:hover { background: #FAFBFC; }
+
+    /* Left accent */
+    .meal-row::before {
+      content: ''; position: absolute;
+      left: 0; top: 22%; bottom: 22%;
+      width: 3px; border-radius: 2px;
+      background: #E8ECF0; transition: background 0.2s;
+    }
+    .meal-row.ate::before     { background: var(--green); }
+    .meal-row.fasting::before { background: var(--amber); }
+
+    .meal-check {
+      width: 22px; height: 22px; border-radius: 6px;
+      border: 2px solid #D1D5DB;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; font-size: 0.78rem; color: white;
+      transition: all 0.2s;
+    }
+    .meal-row.ate     .meal-check { background: var(--green); border-color: var(--green); }
+    .meal-row.fasting .meal-check { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+
+    .meal-food {
+      flex: 1; font-size: 0.9rem; font-weight: 500;
+      color: var(--text); transition: color 0.15s;
+    }
+    .meal-row.ate     .meal-food { text-decoration: line-through; color: var(--text-3); font-weight: 400; }
+    .meal-row.fasting .meal-food { color: var(--amber); font-style: italic; font-weight: 400; }
+
+    .meal-time-tag {
+      font-size: 0.66rem; color: var(--text-3);
+      background: var(--bg); padding: 0.18rem 0.52rem;
+      border-radius: 4px; flex-shrink: 0;
+    }
+    .fast-chip {
+      font-size: 0.64rem; color: var(--amber);
+      background: var(--amber-bg); border: 1px solid var(--amber-ring);
+      padding: 0.12rem 0.4rem; border-radius: 4px; flex-shrink: 0;
+    }
+
+    /* ── Exercise row ────────────────────────────────── */
+    .ex-row {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.65rem 0.45rem; border-radius: var(--r-sm);
+      cursor: pointer; user-select: none; transition: background 0.12s;
+    }
+    .ex-row:hover { background: #FAFBFC; }
+    .ex-check {
+      width: 22px; height: 22px; border-radius: 6px;
+      border: 2px solid #D1D5DB;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; font-size: 0.78rem; color: white;
+      transition: all 0.2s;
+    }
+    .ex-row.done .ex-check { background: var(--wc); border-color: var(--wc); }
+    .ex-label {
+      flex: 1; font-size: 0.9rem; font-weight: 500; color: var(--text);
+    }
+    .ex-row.done .ex-label { text-decoration: line-through; color: var(--text-3); font-weight: 400; }
+    .ex-tag {
+      font-size: 0.66rem; color: var(--wc-text);
+      background: var(--wc-bg); padding: 0.18rem 0.52rem;
+      border-radius: 4px; flex-shrink: 0;
+    }
+
+    /* ── Stats pills ─────────────────────────────────── */
+    .stats-row {
+      display: flex; gap: 0.45rem; flex-wrap: wrap;
+      margin-top: 0.85rem; padding-top: 0.85rem;
+      border-top: 1px solid #F3F4F6;
+    }
+    .stat-pill {
+      display: inline-flex; align-items: center; gap: 0.25rem;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 20px; padding: 0.28rem 0.72rem;
+      font-size: 0.7rem; color: var(--text-2);
+    }
+    .stat-pill.done { background: var(--green-bg);  border-color: var(--green-ring); color: #166534; }
+    .stat-pill.warn { background: var(--amber-bg); border-color: var(--amber-ring); color: #92400E; }
+
+    /* ── Done banner ─────────────────────────────────── */
+    .done-banner {
+      background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%);
+      color: white; border-radius: var(--r);
+      padding: 1rem 1.15rem; margin-bottom: 0.85rem;
+      display: flex; align-items: center; gap: 0.9rem;
+      box-shadow: 0 4px 18px rgba(34, 197, 94, 0.28);
+    }
+    .done-banner-text { font-size: 0.95rem; font-weight: 700; }
+    .done-banner-sub  { font-size: 0.75rem; opacity: 0.88; margin-top: 2px; }
+
+    /* ── Habits list (2-column grid) ────────────────── */
+    .habit-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem;
+    }
+    .habit-row {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.45rem 0.55rem; border-radius: var(--r-sm);
+      background: var(--bg);
+      font-size: 0.82rem; color: var(--text-2); line-height: 1.35;
+    }
+    .habit-icon { font-size: 0.95rem; flex-shrink: 0; line-height: 1; }
+
+    /* ── Combined diet + metrics split card ─────────── */
+    .diet-split {
+      display: flex; gap: 0.65rem; align-items: flex-start;
+    }
+    .diet-meals-col { flex: 1; min-width: 0; }
+    .diet-metrics-col { width: 126px; flex-shrink: 0; }
+
+    /* Compact meal rows inside the split */
+    .diet-meals-col .meal-row {
+      padding: 0.34rem 0.25rem 0.34rem 0.55rem;
+    }
+    .diet-meals-col .meal-food  { font-size: 0.79rem; }
+    .diet-meals-col .meal-check { width: 19px; height: 19px; font-size: 0.68rem; border-radius: 5px; }
+    .diet-meals-col .meal-time-tag { font-size: 0.56rem; padding: 0.1rem 0.28rem; }
+    .diet-meals-col .fast-chip     { font-size: 0.56rem; padding: 0.07rem 0.26rem; }
+
+    /* Metrics column */
+    .metrics-field { margin-bottom: 0.48rem; }
+    .metrics-label {
+      font-size: 0.62rem; font-weight: 600; color: var(--text-3);
+      margin-bottom: 0.18rem; display: block;
+    }
+    .metrics-row { display: flex; gap: 0.26rem; align-items: center; }
+    .metrics-input {
+      flex: 1; min-width: 0; border: 1.5px solid var(--border);
+      border-radius: 6px; padding: 0.35rem 0.38rem; font-size: 0.86rem;
+      outline: none; transition: border-color 0.15s;
+      font-family: inherit; background: white; color: var(--text);
+    }
+    .metrics-input:focus { border-color: var(--wc); }
+    .metrics-unit-btn {
+      flex-shrink: 0; padding: 0.3rem 0.38rem;
+      border: 1.5px solid var(--border); border-radius: 6px;
+      background: var(--bg); font-size: 0.63rem; font-weight: 700;
+      color: var(--text-2); cursor: pointer; font-family: inherit;
+      transition: all 0.15s;
+    }
+    .metrics-unit-btn:hover { border-color: var(--wc); color: var(--wc-text); }
+    .metrics-kg { font-size: 0.65rem; color: var(--text-3); flex-shrink: 0; }
+    .metrics-deltas { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.28rem; }
+    .metrics-pill {
+      display: inline-flex; align-items: center; font-size: 0.63rem;
+      padding: 0.14rem 0.4rem; border-radius: 10px; font-weight: 500;
+      background: var(--bg); border: 1px solid var(--border); color: var(--text-2);
+    }
+    .metrics-pill.down { background: var(--green-bg); border-color: var(--green-ring); color: #166534; }
+    .metrics-pill.up   { background: #FEF2F2; border-color: #FECACA; color: #DC2626; }
+
+    /* Chart toggle (reuses .cal-chevron for arrow) */
+    .chart-toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-top: 0.52rem; margin-top: 0.6rem;
+      border-top: 1px solid #F3F4F6;
+      cursor: pointer; user-select: none;
+      font-size: 0.68rem; font-weight: 600;
+      color: var(--text-3); letter-spacing: 0.02em;
+    }
+    .chart-toggle-row:hover { color: var(--text-2); }
+    .chart-body {
+      overflow: hidden; max-height: 0;
+      transition: max-height 0.35s cubic-bezier(0.4,0,0.2,1);
+    }
+    .chart-body.open { max-height: 220px; }
+    .chart-rows { padding-top: 0.55rem; }
+    .body-chart-legend {
+      display: flex; gap: 0.85rem; justify-content: flex-end; margin-bottom: 0.3rem;
+    }
+    .body-legend-item {
+      display: flex; align-items: center; gap: 0.3rem;
+      font-size: 0.63rem; color: var(--text-3);
+    }
+    .body-chart-empty {
+      text-align: center; font-size: 0.75rem; color: var(--text-3);
+      padding: 0.7rem 0.5rem;
+    }
+
+    /* ── Week info blocks ────────────────────────────── */
+    .info-block {
+      border-radius: var(--r-sm); padding: 0.6rem 0.85rem;
+      font-size: 0.82rem; line-height: 1.6;
+      margin-bottom: 0.45rem; font-weight: 500;
+    }
+    .info-block:last-of-type { margin-bottom: 0; }
+
+    /* ── Allowed foods chips ─────────────────────────── */
+    .allowed-section-label {
+      font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.07em; color: var(--text-3);
+      margin-top: 1rem; margin-bottom: 0.6rem;
+    }
+    .food-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .food-chip {
+      display: inline-block;
+      background: var(--wc-bg); color: var(--wc-text);
+      font-size: 0.75rem; padding: 0.28rem 0.7rem;
+      border-radius: 20px; font-weight: 500;
+      transition: background 0.4s, color 0.4s;
+    }
+
+    /* ── Setup screen ────────────────────────────────── */
+    .setup-wrap {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; min-height: 95vh;
+      padding: 2rem 1.5rem; text-align: center;
+    }
+    .setup-icon  { font-size: 3.5rem; margin-bottom: 1.2rem; }
+    .setup-title { font-size: 1.55rem; font-weight: 800; color: var(--text); margin-bottom: 0.4rem; letter-spacing: -0.02em; }
+    .setup-desc  { color: var(--text-2); font-size: 0.88rem; margin-bottom: 2.5rem; line-height: 1.75; }
+    .setup-box   { width: 100%; max-width: 300px; }
+
+    /* ── Forms ───────────────────────────────────────── */
+    .form-label {
+      display: block; font-size: 0.77rem; font-weight: 600;
+      color: var(--text-2); margin-bottom: 0.4rem;
+    }
+    .form-input {
+      width: 100%; border: 1.5px solid var(--border); border-radius: var(--r-sm);
+      padding: 0.65rem 0.9rem; font-size: 0.95rem; outline: none;
+      transition: border-color 0.15s; font-family: inherit;
+      background: white; color: var(--text);
+    }
+    .form-input:focus { border-color: var(--wc); }
+
+    /* ── Buttons ─────────────────────────────────────── */
+    .btn {
+      padding: 0.7rem 1.2rem; border-radius: var(--r-sm); border: none;
+      cursor: pointer; font-size: 0.88rem; font-weight: 600;
+      transition: all 0.15s; font-family: inherit;
+    }
+    .btn-primary  { background: var(--wc); color: white; }
+    .btn-primary:hover  { opacity: 0.88; }
+    .btn-secondary { background: var(--bg); color: var(--text-2); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: var(--border); }
+    .btn-danger   { background: #FEE2E2; color: #DC2626; }
+    .btn-danger:hover { background: #FECACA; }
+    .btn-full { width: 100%; }
+    .btn-row  { display: flex; gap: 0.7rem; margin-top: 1rem; }
+
+    /* ── Modal ───────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+      z-index: 200; display: flex; align-items: center;
+      justify-content: center; padding: 1.5rem;
+      backdrop-filter: blur(3px);
+    }
+    .modal-overlay.hidden { display: none; }
+    .modal {
+      background: white; border-radius: 20px; padding: 1.6rem;
+      width: 100%; max-width: 340px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.16);
+    }
+    .modal-title   { font-size: 1rem; font-weight: 700; margin-bottom: 1.2rem; color: var(--text); }
+    .modal-divider { border: none; border-top: 1px solid #F3F4F6; margin: 1.1rem 0; }
+    .modal-note    { font-size: 0.72rem; color: var(--text-3); margin-top: 0.4rem; line-height: 1.5; }
+  </style>
+</head>
+<body>
+
+<!-- Settings Modal -->
+<div class="modal-overlay hidden" id="settingsModal">
+  <div class="modal">
+    <div class="modal-title">⚙️ 설정</div>
+    <div style="margin-bottom:1rem;">
+      <label class="form-label">Day 1 시작일</label>
+      <input type="date" class="form-input" id="startDateInput">
+      <p class="modal-note">시작일을 바꾸면 날짜↔일차 매핑이 바뀝니다.<br>체크 기록은 날짜 기준으로 보존됩니다.</p>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" style="flex:1" onclick="closeSettings()">취소</button>
+      <button class="btn btn-primary"   style="flex:1" onclick="saveSettings()">저장</button>
+    </div>
+    <hr class="modal-divider">
+    <button class="btn btn-danger btn-full" onclick="resetAll()">🗑️ 모든 기록 초기화</button>
+  </div>
+</div>
+
+<div id="app"></div>
+
+<script>
+// ================================================================
+// SCHEDULE DATA
+// ================================================================
+
+const WEEKS = [
+  {
+    week: 1, color: '#14B8A6', bg: '#F0FDFA', textColor: '#0F766E',
+    hasFasting: false, fastingTarget: 0,
+    hasExercise: false, exerciseTarget: 0,
+    fastingNote: null, exerciseNote: null,
+    mealNotes: [
+      '저탄수일반식: 밥 1/2공기 + 채소 + 단백질 20g 이상',
+      '섭취 순서: 채소 → 단백질 → 탄수화물'
+    ],
+    allowedList: '간장, 강황, 고춧가루, 냉압착들기름, 녹차, 달걀, 닭고기, 당근, 두부, 마늘, 무, 버섯, 브로콜리, 생선, 수육, 아보카도, 양배추, 양파, 연두부, 오이, 올리브오일, 와사비, 잡곡밥, 코코넛오일, 플레인요거트, 해산물, 해조류, 허브티, 후추',
+    getMeals(day) {
+      return [
+        { time: '아침', food: '단백질셰이크' },
+        { time: '점심', food: day <= 3 ? '단백질셰이크' : '저탄수일반식' },
+        { time: '간식', food: '단백질셰이크' },
+        { time: '저녁', food: '단백질셰이크' },
+      ];
+    }
+  },
+  {
+    week: 2, color: '#06B6D4', bg: '#ECFEFF', textColor: '#0E7490',
+    hasFasting: true, fastingTarget: 1,
+    hasExercise: true, exerciseTarget: 4,
+    fastingNote: '24시간 단식 주 1회 — 저녁 후 다음날 저녁까지, 아침·점심·간식 3끼 스킵',
+    exerciseNote: '고강도 인터벌(HIIT) 15~30분 주 4회',
+    mealNotes: ['탄수X일반식: 채소 + 단백질 20g'],
+    allowedList: '간장, 강황, 고춧가루, 냉압착들기름, 녹차, 달걀, 닭고기, 당근, 두부, 마늘, 무, 버섯, 브로콜리, 생선, 수육, 아보카도, 양배추, 양파, 연두부, 오이, 올리브오일, 와사비, 잡곡밥, 코코넛오일, 플레인요거트, 해산물, 해조류, 허브티, 후추, 견과류, 블랙커피, 흰쌀밥',
+    getMeals(day) {
+      return [
+        { time: '아침', food: '단백질셰이크' },
+        { time: '점심', food: '저탄수일반식' },
+        { time: '간식', food: '단백질셰이크' },
+        { time: '저녁', food: '탄수X일반식' },
+      ];
+    }
+  },
+  {
+    week: 3, color: '#3B82F6', bg: '#EFF6FF', textColor: '#1D4ED8',
+    hasFasting: true, fastingTarget: 2,
+    hasExercise: true, exerciseTarget: 4,
+    fastingNote: '24시간 단식 주 2회 — 저녁 후 다음날 저녁까지, 아침·점심·간식 3끼 스킵',
+    exerciseNote: '고강도 인터벌(HIIT) 15~30분 주 4회',
+    mealNotes: ['탄수X일반식: 채소 + 단백질 20g'],
+    allowedList: '간장, 강황, 고춧가루, 냉압착들기름, 녹차, 달걀, 닭고기, 당근, 두부, 마늘, 무, 버섯, 브로콜리, 생선, 수육, 아보카도, 양배추, 양파, 연두부, 오이, 올리브오일, 와사비, 잡곡밥, 코코넛오일, 플레인요거트, 해산물, 해조류, 허브티, 후추, 견과류, 블랙커피, 흰쌀밥, 고구마, 단호박, 바나나, (방울)토마토, 저지방 소고기, 밤',
+    getMeals(day) {
+      return [
+        { time: '아침', food: '단백질셰이크' },
+        { time: '점심', food: '저탄수일반식' },
+        { time: '간식', food: '단백질셰이크' },
+        { time: '저녁', food: '탄수X일반식' },
+      ];
+    }
+  },
+  {
+    week: 4, color: '#6366F1', bg: '#EEF2FF', textColor: '#4338CA',
+    hasFasting: true, fastingTarget: 3,
+    hasExercise: true, exerciseTarget: 4,
+    fastingNote: '24시간 단식 주 3회 — 저녁 후 다음날 저녁까지, 아침·점심·간식 3끼 스킵',
+    exerciseNote: '고강도 인터벌(HIIT) 15~30분 주 4회',
+    mealNotes: ['탄수X일반식: 채소 + 단백질 20g'],
+    allowedList: '간장, 강황, 고춧가루, 냉압착들기름, 녹차, 달걀, 닭고기, 당근, 두부, 마늘, 무, 버섯, 브로콜리, 생선, 수육, 아보카도, 양배추, 양파, 연두부, 오이, 올리브오일, 와사비, 잡곡밥, 코코넛오일, 플레인요거트, 해산물, 해조류, 허브티, 후추, 견과류, 블랙커피, 흰쌀밥, 고구마, 단호박, 바나나, (방울)토마토, 저지방 소고기, 밤',
+    getMeals(day) {
+      if (day === 28) {
+        return [
+          { time: '아침', food: '🎉 편하게 식사' },
+          { time: '점심', food: '🎉 편하게 식사' },
+          { time: '간식', food: '🎉 편하게 식사' },
+          { time: '저녁', food: '🎉 편하게 식사' },
+        ];
+      }
+      return [
+        { time: '아침', food: '단백질셰이크' },
+        { time: '점심', food: '일반식' },
+        { time: '간식', food: '단백질셰이크' },
+        { time: '저녁', food: '저탄수일반식' },
+      ];
+    }
+  },
+];
+
+const HABITS = [
+  { emoji: '🍽️', label: '저녁식사 취침 2~4시간 전 완료' },
+  { emoji: '😴', label: '수면 7시간 이상 (0~4시 필수)' },
+  { emoji: '📵', label: '수면 1시간 전 화면 보지 않기' },
+  { emoji: '🚶', label: '30분마다 일어나 움직이기' },
+  { emoji: '💧', label: '물 하루 8컵 이상' },
+  { emoji: '💊', label: '유산균 등 영양제 섭취' },
+];
+
+// ================================================================
+// STORAGE
+// ================================================================
+
+const KEY_START = 'switchon_startDate';
+const KEY_DAY   = (d) => 'switchon_d_' + d;
+
+function getStartDate()     { return localStorage.getItem(KEY_START); }
+function setStartDate(v)    { localStorage.setItem(KEY_START, v); }
+function getChecks(ds)      { const r = localStorage.getItem(KEY_DAY(ds)); return r ? JSON.parse(r) : { meals: {}, exercise: false }; }
+function saveChecks(ds, d)  { localStorage.setItem(KEY_DAY(ds), JSON.stringify(d)); }
+
+// ================================================================
+// DATE HELPERS — local time only
+// ================================================================
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function localStr(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function dateForDay(n) {
+  const d = new Date(getStartDate() + 'T00:00:00');
+  d.setDate(d.getDate() + n - 1);
+  return localStr(d);
+}
+function dayForDate(ds) {
+  const a = new Date(getStartDate() + 'T00:00:00');
+  const b = new Date(ds + 'T00:00:00');
+  return Math.round((b - a) / 86400000) + 1;
+}
+function todayDayNum() { return dayForDate(todayStr()); }
+function formatDate(ds) {
+  const d = new Date(ds + 'T00:00:00');
+  return `${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`;
+}
+function weekOf(n) { return WEEKS[Math.min(Math.floor((n-1)/7), 3)]; }
+
+// ================================================================
+// STATS
+// ================================================================
+
+function mealDone(v) { return v === true || v === 'fast'; }
+
+function getDayStats(n) {
+  if (n < 1 || n > 28) return null;
+  const ds = dateForDay(n), w = weekOf(n), c = getChecks(ds), meals = w.getMeals(n);
+  const doneM = meals.filter(m => mealDone(c.meals[m.time])).length;
+  const doneE = w.hasExercise && c.exercise ? 1 : 0;
+  return { total: meals.length + (w.hasExercise ? 1 : 0), done: doneM + doneE };
+}
+
+function weeklyStats(week) {
+  const s = (week.week-1)*7+1, e = week.week*7;
+  let fastMeals = 0, exercise = 0;
+  for (let d = s; d <= e; d++) {
+    const c = getChecks(dateForDay(d));
+    fastMeals += Object.values(c.meals||{}).filter(v => v==='fast').length;
+    if (c.exercise) exercise++;
+  }
+  return { fastMeals, exercise };
+}
+
+// ================================================================
+// ACTIONS
+// ================================================================
+
+function toggleMeal(ds, time) {
+  const c = getChecks(ds);
+  const cur = c.meals[time];
+  c.meals[time] = !cur ? true : cur === true ? 'fast' : null;
+  saveChecks(ds, c); render();
+}
+function toggleExercise(ds) {
+  const c = getChecks(ds);
+  c.exercise = !c.exercise;
+  saveChecks(ds, c); render();
+}
+
+let viewing = null;
+let calOpen   = localStorage.getItem('switchon_calOpen')   === 'true';
+let chartOpen = localStorage.getItem('switchon_chartOpen') === 'true';
+
+function clamp(n) { return Math.max(1, Math.min(28, n)); }
+function navigateDay(d) { viewing = clamp((viewing||1)+d); render(); }
+function goToday()       { viewing = clamp(todayDayNum()); render(); }
+function goDay(n)         { viewing = clamp(n); render(); }
+function toggleCal() {
+  calOpen = !calOpen;
+  localStorage.setItem('switchon_calOpen', calOpen);
+  document.getElementById('calBody').classList.toggle('open', calOpen);
+  document.getElementById('calChevron').classList.toggle('open', calOpen);
+}
+function toggleBodyChart() {
+  chartOpen = !chartOpen;
+  localStorage.setItem('switchon_chartOpen', chartOpen);
+  document.getElementById('chartBody').classList.toggle('open', chartOpen);
+  document.getElementById('chartChevron').classList.toggle('open', chartOpen);
+}
+
+function openSettings() {
+  document.getElementById('settingsModal').classList.remove('hidden');
+  document.getElementById('startDateInput').value = getStartDate() || todayStr();
+}
+function closeSettings() { document.getElementById('settingsModal').classList.add('hidden'); }
+function saveSettings() {
+  const v = document.getElementById('startDateInput').value;
+  if (!v) return;
+  setStartDate(v); viewing = null; closeSettings(); render();
+}
+function saveSetup() {
+  const v = document.getElementById('setupDateInput').value;
+  if (!v) return;
+  setStartDate(v); render();
+}
+function resetAll() {
+  if (!confirm('모든 체크 기록을 초기화할까요?\n이 작업은 되돌릴 수 없습니다.')) return;
+  Object.keys(localStorage).filter(k => k.startsWith('switchon_')).forEach(k => localStorage.removeItem(k));
+  viewing = null; closeSettings(); render();
+}
+
+// ================================================================
+// BODY METRICS
+// ================================================================
+
+function getBodyData(ds) {
+  const r = localStorage.getItem('switchon_body_' + ds);
+  return r ? JSON.parse(r) : { weight: '', fat: '', fatUnit: 'pct' };
+}
+function saveBodyData(ds, d) {
+  localStorage.setItem('switchon_body_' + ds, JSON.stringify(d));
+}
+function getAllBodyEntries() {
+  const entries = [];
+  for (let n = 1; n <= 28; n++) {
+    const ds = dateForDay(n);
+    const d  = getBodyData(ds);
+    if (d.weight !== '' || d.fat !== '') {
+      entries.push({ day: n, ds, weight: d.weight, fat: d.fat, fatUnit: d.fatUnit });
+    }
+  }
+  return entries;
+}
+function fatAsPct(entry) {
+  const f = parseFloat(entry.fat), w = parseFloat(entry.weight);
+  if (isNaN(f)) return NaN;
+  if (entry.fatUnit === 'pct') return f;
+  if (isNaN(w) || w === 0) return NaN;
+  return (f / w) * 100;
+}
+function saveBodyInput(ds) {
+  const d = getBodyData(ds);
+  const wEl = document.getElementById('body-weight');
+  const fEl = document.getElementById('body-fat');
+  if (wEl) d.weight = wEl.value;
+  if (fEl) d.fat    = fEl.value;
+  saveBodyData(ds, d);
+  updateBodyPartial(ds);
+}
+function toggleFatUnit(ds) {
+  const wEl = document.getElementById('body-weight');
+  const fEl = document.getElementById('body-fat');
+  const d = getBodyData(ds);
+  if (wEl) d.weight = wEl.value;
+  if (fEl) d.fat    = fEl.value;
+  const w = parseFloat(d.weight), f = parseFloat(d.fat);
+  if (d.fatUnit === 'pct') {
+    d.fatUnit = 'kg';
+    d.fat = (!isNaN(w) && !isNaN(f)) ? (f / 100 * w).toFixed(1) : '';
+  } else {
+    d.fatUnit = 'pct';
+    d.fat = (!isNaN(w) && !isNaN(f) && w > 0) ? (f / w * 100).toFixed(1) : '';
+  }
+  saveBodyData(ds, d);
+  const inner = document.getElementById('body-inner');
+  if (inner) inner.innerHTML = renderBodyMetricsCol(ds);
+}
+function updateBodyPartial(ds) {
+  const deltasEl = document.getElementById('body-deltas');
+  const chartEl  = document.getElementById('body-chart');
+  const d = getBodyData(ds);
+  if (deltasEl) deltasEl.innerHTML = renderBodyDeltas(ds, d);
+  if (chartEl)  chartEl.innerHTML  = renderBodyChartSVG(ds);
+}
+function renderBodyDeltas(ds, d) {
+  const entries = getAllBodyEntries();
+  if (entries.length === 0) return '';
+  const first = entries[0];
+  const html = [];
+  const curW = parseFloat(d.weight);
+  const firstW = parseFloat(first.weight);
+  if (!isNaN(curW) && !isNaN(firstW) && first.ds !== ds) {
+    const diff = +(curW - firstW).toFixed(1);
+    const cls  = diff < 0 ? 'down' : diff > 0 ? 'up' : '';
+    const sign = diff < 0 ? '↓' : diff > 0 ? '↑' : '±';
+    html.push(`<span class="metrics-pill ${cls}">${sign} ${Math.abs(diff).toFixed(1)}kg</span>`);
+  } else if (!isNaN(curW)) {
+    html.push(`<span class="metrics-pill">⚖️ ${curW}kg</span>`);
+  }
+  const curFpct   = fatAsPct({ ...d });
+  const firstFpct = fatAsPct(first);
+  if (!isNaN(curFpct) && !isNaN(firstFpct) && first.ds !== ds) {
+    const diff = +(curFpct - firstFpct).toFixed(1);
+    const cls  = diff < 0 ? 'down' : diff > 0 ? 'up' : '';
+    const sign = diff < 0 ? '↓' : diff > 0 ? '↑' : '±';
+    html.push(`<span class="metrics-pill ${cls}">${sign} ${Math.abs(diff).toFixed(1)}%</span>`);
+  } else if (!isNaN(curFpct)) {
+    html.push(`<span class="metrics-pill">🔥 ${curFpct.toFixed(1)}%</span>`);
+  }
+  return html.join('');
+}
+function renderBodyChartSVG(currentDs) {
+  const entries  = getAllBodyEntries();
+  const wEntries = entries.filter(e => !isNaN(parseFloat(e.weight)));
+  const fEntries = entries.filter(e => !isNaN(fatAsPct(e)));
+  if (wEntries.length + fEntries.length < 2) {
+    return `<div class="body-chart-empty">데이터를 2일 이상 입력하면 그래프가 표시됩니다</div>`;
+  }
+  const W = 300, H = 120;
+  const P = { t: 14, r: 42, b: 22, l: 42 };
+  const CW = W - P.l - P.r, CH = H - P.t - P.b;
+  const xOf = (day) => P.l + ((day - 1) / 27) * CW;
+  const clamp = (y) => Math.max(P.t, Math.min(P.t + CH, y));
+
+  const wc = getComputedStyle(document.documentElement).getPropertyValue('--wc').trim() || '#14B8A6';
+
+  // Weight scale
+  let wPath = '', wDots = '', wYLabels = '';
+  if (wEntries.length >= 1) {
+    const wVals = wEntries.map(e => parseFloat(e.weight));
+    const wMin = Math.min(...wVals), wMax = Math.max(...wVals);
+    const wRange = Math.max(wMax - wMin, 0.5);
+    const wLo = wMin - wRange * 0.18, wHi = wMax + wRange * 0.18;
+    const yOfW = (v) => P.t + CH - ((v - wLo) / (wHi - wLo)) * CH;
+    if (wEntries.length >= 2)
+      wPath = wEntries.map((e, i) => `${i===0?'M':'L'}${xOf(e.day).toFixed(1)},${clamp(yOfW(parseFloat(e.weight))).toFixed(1)}`).join(' ');
+    wDots = wEntries.map(e => {
+      const x = xOf(e.day).toFixed(1), y = clamp(yOfW(parseFloat(e.weight))).toFixed(1);
+      const r = e.ds === currentDs ? 4 : 2.5;
+      return `<circle cx="${x}" cy="${y}" r="${r}" fill="${wc}" stroke="white" stroke-width="1.5"/>`;
+    }).join('');
+    wYLabels = `
+      <text x="${P.l-5}" y="${(P.t+5).toFixed(1)}" font-size="8" fill="#9CA3AF" text-anchor="end">${wHi.toFixed(1)}</text>
+      <text x="${P.l-5}" y="${(P.t+CH+1).toFixed(1)}" font-size="8" fill="#9CA3AF" text-anchor="end">${wLo.toFixed(1)}</text>`;
+  }
+
+  // Fat% scale
+  let fPath = '', fDots = '', fYLabels = '';
+  if (fEntries.length >= 1) {
+    const fVals = fEntries.map(e => fatAsPct(e));
+    const fMin = Math.min(...fVals), fMax = Math.max(...fVals);
+    const fRange = Math.max(fMax - fMin, 0.5);
+    const fLo = fMin - fRange * 0.18, fHi = fMax + fRange * 0.18;
+    const yOfF = (v) => P.t + CH - ((v - fLo) / (fHi - fLo)) * CH;
+    if (fEntries.length >= 2)
+      fPath = fEntries.map((e, i) => `${i===0?'M':'L'}${xOf(e.day).toFixed(1)},${clamp(yOfF(fatAsPct(e))).toFixed(1)}`).join(' ');
+    fDots = fEntries.map(e => {
+      const x = xOf(e.day).toFixed(1), y = clamp(yOfF(fatAsPct(e))).toFixed(1);
+      const r = e.ds === currentDs ? 4 : 2.5;
+      return `<circle cx="${x}" cy="${y}" r="${r}" fill="#D97706" stroke="white" stroke-width="1.5"/>`;
+    }).join('');
+    fYLabels = `
+      <text x="${(W-P.r+5).toFixed(1)}" y="${(P.t+5).toFixed(1)}" font-size="8" fill="#D97706" text-anchor="start">${fHi.toFixed(1)}%</text>
+      <text x="${(W-P.r+5).toFixed(1)}" y="${(P.t+CH+1).toFixed(1)}" font-size="8" fill="#D97706" text-anchor="start">${fLo.toFixed(1)}%</text>`;
+  }
+
+  const gridLines = [0.25, 0.5, 0.75].map(f => {
+    const y = (P.t + CH * (1 - f)).toFixed(1);
+    return `<line x1="${P.l}" y1="${y}" x2="${(W-P.r).toFixed(1)}" y2="${y}" stroke="#F3F4F6" stroke-width="1"/>`;
+  }).join('');
+  const weekLines = [8, 15, 22].map(day => {
+    const x = xOf(day).toFixed(1);
+    return `<line x1="${x}" y1="${P.t}" x2="${x}" y2="${(P.t+CH).toFixed(1)}" stroke="#F3F4F6" stroke-width="1" stroke-dasharray="3,2"/>`;
+  }).join('');
+  const axes = `
+    <line x1="${P.l}" y1="${P.t}" x2="${P.l}" y2="${(P.t+CH).toFixed(1)}" stroke="#E8ECF0" stroke-width="1"/>
+    <line x1="${P.l}" y1="${(P.t+CH).toFixed(1)}" x2="${(W-P.r).toFixed(1)}" y2="${(P.t+CH).toFixed(1)}" stroke="#E8ECF0" stroke-width="1"/>`;
+  const xLabels = [1, 8, 15, 22].map((day, i) => {
+    const x = xOf(day).toFixed(1);
+    const anchor = i === 0 ? 'start' : 'middle';
+    return `<text x="${x}" y="${(H-5).toFixed(1)}" font-size="8" fill="#9CA3AF" text-anchor="${anchor}">W${i+1}</text>`;
+  }).join('');
+
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%" xmlns="http://www.w3.org/2000/svg">
+    ${gridLines}${weekLines}${axes}
+    ${wPath ? `<path d="${wPath}" fill="none" stroke="${wc}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+    ${fPath ? `<path d="${fPath}" fill="none" stroke="#D97706" stroke-width="1.5" stroke-dasharray="4,3" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+    ${wDots}${fDots}${xLabels}${wYLabels}${fYLabels}
+  </svg>`;
+}
+function renderBodyMetricsCol(ds) {
+  const d = getBodyData(ds);
+  const unitLabel = d.fatUnit === 'pct' ? '%' : 'kg';
+  return `
+    <div class="metrics-field">
+      <span class="metrics-label">체중</span>
+      <div class="metrics-row">
+        <input type="number" step="0.1" min="0" class="metrics-input" id="body-weight"
+          placeholder="--" value="${d.weight}" oninput="saveBodyInput('${ds}')">
+        <span class="metrics-kg">kg</span>
+      </div>
+    </div>
+    <div class="metrics-field">
+      <span class="metrics-label">체지방</span>
+      <div class="metrics-row">
+        <input type="number" step="0.1" min="0" class="metrics-input" id="body-fat"
+          placeholder="--" value="${d.fat}" oninput="saveBodyInput('${ds}')">
+        <button class="metrics-unit-btn" onclick="toggleFatUnit('${ds}')">${unitLabel}</button>
+      </div>
+    </div>
+    <div class="metrics-deltas" id="body-deltas">${renderBodyDeltas(ds, d)}</div>
+  `;
+}
+function renderBodyChartWithLegend(ds) {
+  return `
+    <div class="body-chart-legend">
+      <div class="body-legend-item">
+        <svg width="18" height="10" viewBox="0 0 18 10" style="flex-shrink:0">
+          <line x1="0" y1="5" x2="18" y2="5" stroke="#D97706" stroke-width="2" stroke-dasharray="5,3"/>
+        </svg>체지방%
+      </div>
+      <div class="body-legend-item">
+        <svg width="18" height="10" viewBox="0 0 18 10" style="flex-shrink:0">
+          <line x1="0" y1="5" x2="18" y2="5" stroke="var(--wc)" stroke-width="2"/>
+        </svg>체중
+      </div>
+    </div>
+    <div id="body-chart">${renderBodyChartSVG(ds)}</div>
+  `;
+}
+
+// ================================================================
+// RENDER
+// ================================================================
+
+function render() {
+  const app   = document.getElementById('app');
+  const start = getStartDate();
+  if (!start) { app.innerHTML = renderSetup(); return; }
+
+  const todayN  = todayDayNum();
+  if (viewing === null) viewing = clamp(todayN);
+  const dayN    = viewing;
+  const ds      = dateForDay(dayN);
+  const week    = weekOf(dayN);
+  const checks  = getChecks(ds);
+  const meals   = week.getMeals(dayN);
+  const isToday = ds === todayStr();
+  const pct     = ((dayN-1)/28*100).toFixed(1);
+  const wStats  = weeklyStats(week);
+  const stats   = getDayStats(dayN);
+  const allDone = stats && stats.done === stats.total && stats.total > 0;
+
+  // Apply week theme to CSS variables
+  const root = document.documentElement;
+  root.style.setProperty('--wc',      week.color);
+  root.style.setProperty('--wc-bg',   week.bg);
+  root.style.setProperty('--wc-text', week.textColor);
+
+  // Calendar — 4 rows of 7
+  const calRows = WEEKS.map(w => {
+    const dots = Array.from({length:7}, (_, i) => {
+      const n   = (w.week-1)*7 + i + 1;
+      const s   = getDayStats(n);
+      const isV = n === dayN;
+      const isT = n === clamp(todayN);
+      let style = `border-color:${w.color}28;`;
+      let extra = '';
+      if (s && s.done > 0) {
+        if (s.done === s.total) {
+          style = `background:${w.color};border-color:${w.color};color:white;`;
+        } else {
+          style = `background:${w.bg};border-color:${w.color};color:${w.color};border-style:dashed;`;
+        }
+      }
+      if (isV && isT) extra = 'viewing today-hi';
+      else if (isV)   extra = 'viewing';
+      else if (isT)   extra = 'today-hi';
+      return `<div class="cal-dot ${extra}" style="${style}" onclick="goDay(${n})" title="Day ${n}">${n}</div>`;
+    }).join('');
+    return `<div class="cal-row">
+      <span class="cal-week-label" style="color:${w.color}">W${w.week}</span>
+      ${dots}
+    </div>`;
+  }).join('');
+
+  // Meal rows
+  const mealRows = meals.map(m => {
+    const v      = checks.meals[m.time];
+    const isAte  = v === true;
+    const isFast = v === 'fast';
+    const cls    = isAte ? 'ate' : isFast ? 'fasting' : '';
+    const icon   = isAte ? '✓' : isFast ? '⏸' : '';
+    return `
+      <div class="meal-row ${cls}" onclick="toggleMeal('${ds}','${m.time}')">
+        <div class="meal-check">${icon}</div>
+        <span class="meal-food">${m.food}</span>
+        ${isFast ? `<span class="fast-chip">단식</span>` : ''}
+        <span class="meal-time-tag">${m.time}</span>
+      </div>`;
+  }).join('');
+
+  // Food chips
+  const foodChips = week.allowedList.split(', ')
+    .map(f => `<span class="food-chip">${f}</span>`).join('');
+
+  // Weekly stats
+  const fastTarget = week.fastingTarget * 3;
+  const fastDone   = wStats.fastMeals >= fastTarget;
+  const fastWarn   = wStats.fastMeals > 0 && !fastDone;
+  const exDone     = wStats.exercise >= week.exerciseTarget;
+  const exWarn     = wStats.exercise > 0 && !exDone;
+
+  const doneMeals = meals.filter(m => mealDone(checks.meals[m.time])).length;
+
+  app.innerHTML = `
+    <div class="hero">
+      <div class="hero-title-row">
+        <span class="hero-app-title">🔛 스위치온 다이어트</span>
+        <div class="hero-title-right">
+          <span class="week-badge">Week ${week.week}</span>
+          <button class="settings-btn" onclick="openSettings()">⚙️</button>
+        </div>
+      </div>
+      <div class="hero-top">
+        <div class="hero-day">Day ${dayN}<span class="hero-day-sub">/ 28</span></div>
+        <div class="hero-bar-wrap">
+          <div class="hero-bar-bg">
+            <div class="hero-bar-fill" style="width:${pct}%"></div>
+          </div>
+          <div class="hero-meta">
+            <span>${Math.round(pct)}% 완료 · ${28 - dayN + 1}일 남음</span>
+            <span>${stats ? stats.done : 0}/${stats ? stats.total : 0} 항목</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="day-nav">
+      <button class="nav-btn" onclick="navigateDay(-1)" ${dayN<=1?'disabled':''}>←</button>
+      <div class="nav-center">
+        <div class="nav-date">
+          ${formatDate(ds)}
+          ${isToday ? '<span class="today-badge">오늘</span>' : ''}
+        </div>
+        <div class="nav-sub">Day ${dayN} · Week ${week.week}</div>
+        ${!isToday && todayN>=1 && todayN<=28
+          ? `<span class="today-jump" onclick="goToday()">오늘(Day ${clamp(todayN)})으로 →</span>` : ''}
+      </div>
+      <button class="nav-btn" onclick="navigateDay(1)"  ${dayN>=28?'disabled':''}>→</button>
+    </div>
+
+    <div class="cal-wrap">
+      <div class="cal-header" onclick="toggleCal()">
+        <div class="cal-header-left">
+          28일 진행 현황
+          <div class="cal-dots-preview">
+            ${WEEKS.map(w => `<div class="cal-preview-dot" style="background:${w.color}"></div>`).join('')}
+          </div>
+        </div>
+        <span class="cal-chevron ${calOpen ? 'open' : ''}" id="calChevron">▼</span>
+      </div>
+      <div class="cal-body ${calOpen ? 'open' : ''}" id="calBody"><div class="cal-rows">${calRows}</div></div>
+    </div>
+
+    <div class="content">
+
+      ${allDone ? `
+        <div class="done-banner">
+          <span style="font-size:1.8rem;line-height:1">🎉</span>
+          <div>
+            <div class="done-banner-text">오늘 모두 완료!</div>
+            <div class="done-banner-sub">완벽해요. 내일도 파이팅! 💪</div>
+          </div>
+        </div>
+      ` : ''}
+
+      <!-- 식단 + 체중 통합 카드 -->
+      <div class="card">
+        <div class="card-header" style="margin-bottom:0.6rem">
+          <span class="card-title">📋 식단 · ⚖️ 체중</span>
+          <span class="card-count">${doneMeals}/${meals.length}</span>
+        </div>
+        <div class="diet-split">
+          <div class="diet-meals-col">${mealRows}</div>
+          <div class="diet-metrics-col" id="body-inner">${renderBodyMetricsCol(ds)}</div>
+        </div>
+        <div class="chart-toggle-row" onclick="toggleBodyChart()">
+          <span>📈 추세 그래프</span>
+          <span class="cal-chevron ${chartOpen ? 'open' : ''}" id="chartChevron">▼</span>
+        </div>
+        <div class="chart-body ${chartOpen ? 'open' : ''}" id="chartBody">
+          <div class="chart-rows">${renderBodyChartWithLegend(ds)}</div>
+        </div>
+      </div>
+
+      ${week.hasExercise ? `
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">💪 운동</span>
+          </div>
+          <div class="ex-row ${checks.exercise?'done':''}" onclick="toggleExercise('${ds}')">
+            <div class="ex-check">${checks.exercise?'✓':''}</div>
+            <span class="ex-label">HIIT 15~30분</span>
+            <span class="ex-tag">주 ${week.exerciseTarget}회</span>
+          </div>
+          <div class="stats-row">
+            <span class="stat-pill ${exDone?'done':exWarn?'warn':''}">🏃 운동 ${wStats.exercise}/${week.exerciseTarget}회</span>
+            ${week.hasFasting ? `<span class="stat-pill ${fastDone?'done':fastWarn?'warn':''}">⏸ 단식 ${wStats.fastMeals}/${fastTarget}끼</span>` : ''}
+          </div>
+        </div>
+      ` : ''}
+
+      <!-- 생활 습관 -->
+      <div class="card">
+        <div class="card-header" style="margin-bottom:0.65rem;">
+          <span class="card-title">🎯 오늘의 습관</span>
+        </div>
+        <div class="habit-grid">
+          ${HABITS.map(h => `
+            <div class="habit-row">
+              <span class="habit-icon">${h.emoji}</span>
+              <span>${h.label}</span>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <!-- 주차 정보 -->
+      <div class="card">
+        <div class="card-header" style="margin-bottom:0.65rem;">
+          <span class="card-title" style="color:${week.color}">ℹ️ Week ${week.week} 정보</span>
+        </div>
+        ${week.mealNotes.map(n => `
+          <div class="info-block" style="background:${week.bg};color:${week.textColor};">${n}</div>
+        `).join('')}
+        ${week.fastingNote ? `<div class="info-block" style="background:${week.bg};color:${week.textColor};">⏸ ${week.fastingNote}</div>` : ''}
+        ${week.exerciseNote ? `<div class="info-block" style="background:${week.bg};color:${week.textColor};">💪 ${week.exerciseNote}</div>` : ''}
+        <div class="allowed-section-label">허용 식품</div>
+        <div class="food-chips">${foodChips}</div>
+      </div>
+
+    </div>
+  `;
+}
+
+function renderSetup() {
+  return `
+    <div class="setup-wrap">
+      <div class="setup-icon">🔛</div>
+      <div class="setup-title">스위치온 다이어트</div>
+      <div class="setup-desc">28일 식단 체크리스트<br>Day 1 시작일을 입력하면<br>오늘의 일정이 자동으로 표시됩니다.</div>
+      <div class="setup-box">
+        <label class="form-label">Day 1 시작일</label>
+        <input type="date" class="form-input" id="setupDateInput" value="${todayStr()}" style="margin-bottom:0.9rem;">
+        <button class="btn btn-primary btn-full" onclick="saveSetup()">시작하기 →</button>
+      </div>
+    </div>
+  `;
+}
+
+render();
+</script>
+</body>
+</html>
